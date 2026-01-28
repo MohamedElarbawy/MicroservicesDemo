@@ -1,0 +1,175 @@
+### Microservices Demo API Test File
+### Use with REST Client extension in VS Code or similar tools
+
+@baseUrl = http://localhost:5000
+@authServiceUrl = http://localhost:5001
+@orderServiceUrl = http://localhost:5002
+@token = 
+
+### Variables
+@userId = 
+@orderId = 
+
+### ============================================
+### 1. USER REGISTRATION AND AUTHENTICATION
+### ============================================
+
+### Register a new user
+POST {{baseUrl}}/api/auth/register
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "email": "test@example.com",
+  "password": "Test1234!"
+}
+
+### Login and get JWT token
+POST {{baseUrl}}/api/auth/login
+Content-Type: application/json
+
+{
+  "username": "testuser",
+  "password": "Test1234!"
+}
+
+### Validate token (copy token from login response)
+GET {{baseUrl}}/api/auth/validate
+Authorization: Bearer {{token}}
+
+### Get user details (requires authentication)
+GET {{baseUrl}}/api/auth/user/{{userId}}
+Authorization: Bearer {{token}}
+
+### ============================================
+### 2. ORDER OPERATIONS
+### ============================================
+
+### Get all orders (requires authentication)
+GET {{baseUrl}}/api/orders
+Authorization: Bearer {{token}}
+
+### Create a new order (requires authentication)
+POST {{baseUrl}}/api/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "items": [
+    {
+      "productName": "Laptop",
+      "quantity": 1,
+      "price": 999.99
+    },
+    {
+      "productName": "Wireless Mouse",
+      "quantity": 2,
+      "price": 29.99
+    },
+    {
+      "productName": "Keyboard",
+      "quantity": 1,
+      "price": 79.99
+    }
+  ]
+}
+
+### Get order by ID (requires authentication)
+GET {{baseUrl}}/api/orders/{{orderId}}
+Authorization: Bearer {{token}}
+
+### Update order status (requires authentication)
+PUT {{baseUrl}}/api/orders/{{orderId}}/status
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "status": "Processing"
+}
+
+### ============================================
+### 3. ERROR SCENARIOS
+### ============================================
+
+### Try to access protected endpoint without token (should return 401)
+GET {{baseUrl}}/api/orders
+
+### Try to create order with invalid token (should return 401)
+POST {{baseUrl}}/api/orders
+Authorization: Bearer invalid-token-here
+Content-Type: application/json
+
+{
+  "items": [
+    {
+      "productName": "Test Product",
+      "quantity": 1,
+      "price": 10.00
+    }
+  ]
+}
+
+### Try to create order with invalid data (should return 400)
+POST {{baseUrl}}/api/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "items": []
+}
+
+### ============================================
+### 4. HEALTH CHECKS
+### ============================================
+
+### Gateway health check
+GET {{baseUrl}}/health
+
+### AuthService health check (direct)
+GET {{authServiceUrl}}/health
+
+### OrderService health check (direct)
+GET {{orderServiceUrl}}/health
+
+### Health Checks UI (Gateway)
+GET {{baseUrl}}/healthchecks-ui
+
+### ============================================
+### 5. SWAGGER DOCUMENTATION
+### ============================================
+
+### Gateway Swagger
+GET {{baseUrl}}/swagger
+
+### AuthService Swagger (direct)
+GET {{authServiceUrl}}/swagger
+
+### OrderService Swagger (direct)
+GET {{orderServiceUrl}}/swagger
+
+### ============================================
+### 6. TESTING RESILIENCE PATTERNS
+### ============================================
+
+### To test circuit breaker:
+### 1. Stop AuthService
+### 2. Make multiple requests to OrderService
+### 3. After 5 failures, circuit breaker should open
+### 4. Requests should fail fast without calling AuthService
+### 5. After 30 seconds, circuit breaker should half-open
+### 6. Restart AuthService to see circuit breaker close
+
+### Create order (this will call AuthService internally)
+POST {{baseUrl}}/api/orders
+Authorization: Bearer {{token}}
+Content-Type: application/json
+
+{
+  "items": [
+    {
+      "productName": "Test Product",
+      "quantity": 1,
+      "price": 10.00
+    }
+  ]
+}
